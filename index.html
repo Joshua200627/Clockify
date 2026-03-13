@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clockify</title>
+      <link rel="manifest" href="manifest.json">
+    <style>
+        .alarm-active {
+            background-color: #ff4d4d !important;
+            background-image: none !important;
+            color: white !important;
+        }
+        body {
+            background-color: #121212;
+            margin: 0;
+            padding: 10px;
+            font-family: sans-serif;
+            overflow-x: hidden;
+        }
+        h1 {
+            color: white;
+            text-align: center;
+            width: 100%;
+            font-size: clamp(1.5rem, 5vw, 2rem);        
+            font-weight: 800;        
+            text-transform: uppercase;
+            letter-spacing: 2px;  
+            margin-bottom: 20px;        
+        }
+        #live-clock {
+            color: #00F5FF; 
+            font-size: clamp(3rem, 18vw, 7rem);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: auto;
+            min-height: 25vh;
+            margin: 20px 0;
+        }
+        #live-date {
+            font-size: clamp(1rem, 4vw, 1.5rem);
+            color: #E0E0E0;
+        }
+        
+        .set-alarm-btn {
+            background: linear-gradient(135deg, #2cf6b3, #00f5ff); 
+            color: #121212;             
+            border: none;               
+            padding: 15px 40px;       
+            font-size: 1.1rem;
+            font-weight: 700;
+            border-radius: 50px;       
+            cursor: pointer;           
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: block;
+            margin: 30px auto;
+            transition: transform 0.2s; 
+            max-width: 90%;
+        }
+
+        .set-alarm-btn:active {
+            transform: scale(0.95);
+        }
+
+        .set-alarm-btn:hover {
+            box-shadow: 0 0 20px rgba(44, 246, 179, 0.4);
+        }
+
+        h3 {
+            text-align: center;
+            color: white;
+            margin: 40px 0 20px 0;
+        }
+
+        .recent-container {
+            width: 100%;
+        }
+
+        .alarms-row {
+            display: flex;
+            justify-content: center; 
+            gap: 15px;               
+            flex-wrap: wrap;
+            padding: 0 15px;         
+        }
+
+        .alarm-box {
+            background-color: #0a0e1a; 
+            color: white;
+            border: 2px solid #ffffff; 
+            padding: 12px 30px;
+            border-radius: 60px;       
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;                
+            cursor: pointer;
+            transition: background 0.3s;
+            flex: 1 1 150px;
+            max-width: 250px;
+        }
+
+        .alarm-box:hover {
+            background-color: #1a1f2e; 
+        }
+
+        .modal {
+            display: none; 
+            position: fixed;
+            z-index: 100;
+            left: 0; top: 0;
+            width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.8);
+        }
+
+        .modal-content {
+            background-color: #fff;
+            margin: 20vh auto;
+            padding: 25px;
+            border-radius: 15px;
+            width: 85%;
+            max-width: 320px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .close-btn {
+            float: right;
+            cursor: pointer;
+            font-size: 24px;
+        }
+
+        .input-group {
+            margin: 25px 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .input-group input, .input-group select {
+            padding: 10px;
+            font-size: 1.1rem;
+            width: 65px;
+            text-align: center;
+        }
+
+        #saveAlarm {
+            background: #121212;
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 5px;
+            cursor: pointer;
+            width: 100%;
+            font-weight: bold;
+        }
+
+        @media (max-width: 480px) {
+            .alarms-row {
+                gap: 10px;
+            }
+            .alarm-box {
+                flex: 1 1 40%;
+                padding: 10px 15px;
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Clockify</h1>
+    <div class="clock-container">
+        <h1 id="live-clock">00:00:00</h1>
+        <p id="live-date" style="text-align: center;">Loading date...</p>
+    </div>
+
+    <button class="set-alarm-btn">SET NEW ALARM</button>
+
+    <h3>Recent Alarm</h3>
+    <div class="recent-container">
+        <div class="alarms-row">
+            <div class="alarm-box">6:00 AM <span>&#10095;</span></div>
+            <div class="alarm-box">7:00 AM <span>&#10095;</span></div>
+            <div class="alarm-box">8:00 AM <span>&#10095;</span></div>
+            <div class="alarm-box">9:00 AM <span>&#10095;</span></div>
+        </div>
+    </div>
+
+    <div id="alarmModal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn">&times;</span>
+            <h2>Set New Alarm</h2>
+            <div class="input-group">
+                <input type="number" id="alarmHour" placeholder="12" min="1" max="12">
+                <span>:</span>
+                <input type="number" id="alarmMinute" placeholder="00" min="0" max="59">
+                <select id="amPm">
+                    <option value="AM">AM</option>
+                    <option value="PM">PM</option>
+                </select>
+            </div>
+            <button id="saveAlarm">Save Alarm</button>
+        </div>
+    </div>
+
+    <script>
+        const $ = id => document.getElementById(id);
+        const audio = new Audio('alarm2.mp3'); 
+        audio.loop = true; 
+        const modal = $("alarmModal");
+        const mainBtn = document.querySelector(".set-alarm-btn");
+        let setTime = ""; 
+        let isRinging = false;
+
+        setInterval(() => {
+            const now = new Date();
+            $('live-clock').innerText = now.toLocaleTimeString();
+            $('live-date').innerText = now.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric' });
+
+            let currentTime = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+
+            if (setTime === currentTime && !isRinging) {
+                audio.play();
+                isRinging = true;
+                mainBtn.innerText = "STOP ALARM";
+                mainBtn.classList.add('alarm-active'); 
+            }
+        }, 1000);
+
+        mainBtn.onclick = () => {
+            if (isRinging || setTime !== "") {
+                audio.pause();
+                audio.currentTime = 0;
+                isRinging = false;
+                setTime = ""; 
+                mainBtn.innerText = "SET NEW ALARM";
+                mainBtn.classList.remove('alarm-active'); 
+            } else {
+                modal.style.display = "block";
+            }
+        };
+
+        document.querySelector(".close-btn").onclick = () => modal.style.display = "none";
+        window.onclick = e => e.target === modal && (modal.style.display = "none");
+
+        $("saveAlarm").onclick = () => {
+            const h = $("alarmHour").value;
+            const m = $("alarmMinute").value.padStart(2, '0');
+            const p = $("amPm").value;
+
+            if (h && m) {
+                setTime = `${h}:${m} ${p}`;
+                mainBtn.innerText = `ALARM SET: ${setTime}`;
+                mainBtn.classList.add('alarm-active'); 
+                modal.style.display = "none";
+            }
+        };
+    </script>
+</body>
+</html>
